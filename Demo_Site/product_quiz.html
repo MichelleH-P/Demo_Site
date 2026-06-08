@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Home - My Store</title>
+  <link rel="stylesheet" href="css/product_quiz.css" />
+</head>
+<body>
+    <div class="chatbox-container">
+        <div id="chatbox" class="chatbox"></div>
+        <div id="options" class="options"></div>
+        <div id="retake" style="display:none;">
+            <button class="retake-button yes" onclick="startQuiz()">Yes</button>
+            <button class="retake-button no" onclick="endQuiz()">No</button>
+        </div>
+    </div>
+</body>
+
+
+<script>
+  const profileImg = "/wp-content/uploads/2025/06/governance_leaf_nurse_flip.png"; // Replace with your own profile icon URL
+
+  const quizData = [
+    {
+      question: "How much electricity is available to your site? Pick the option that best suits you.",
+      options: [
+        { text: "Decent", scores: { ForcedDraft: 2 }, extra: "You may want to consider primarily electrical systems as they are more procise than pneumatic. They also remove any potential for leaks in your system." },
+        { text: "Moderate", scores: { ForcedDraft: 1, Ambient: 2 }, extra: "You may benefit with electrical pumps, however, pneumatic pump monitoring is available as well." },
+        { text: "Little to None", scores: { ShellTube: 2, Ambient: 1 }, extra: "The Ambient and Shell & Tube units work especially well in windy areas." }
+      ]
+    },
+    {
+      question: "On average, which best describes the average weather conditions on your site?",
+      options: [
+        { text: "Cold", scores: { ShellTube: 1 }, extra: null },
+        { text: "Variable", scores: { ForcedDraft: 1, Ambient: 1 }, extra: null },
+        { text: "Hot", scores: { ForcedDraft: 1, Ambient: 1 }, extra: "Ambient temperatures may not be enough to cool your emissions into condensate." }
+      ]
+    },
+    {
+      question: "Do you have emissions removal units from other vendors?",
+      options: [
+        { text: "Yes", scores: { ForcedDraft: 1 }, extra: "Ensure emissions removal units are customized for maximized compatibility with your dehy or production equipment to prevent leaks and reduce maintenance costs." },
+        { text: "No", scores: { Ambient: 1 }, extra: null }
+      ]
+    },
+    {
+      question: "If your last answer was yes. Do you use a closed-vent system to condense your emissions to condensate?",
+      options: [
+        { text: "Yes", scores: { ForcedDraft: 1 }, extra: null },
+        { text: "No", scores: { Ambient: 1 }, extra: `You may not be in EPA compliance in your region. Speak to a representative to ensure you are up to date to avoid corporate liabilities or check out our <a href='https://spiralxllc.com/environmental-solutions-force-draft-series/' target='_blank'>regulations page</a> for the latest regulation updates!` },
+        { text: "N/A", scores: { ForcedDraft: 1 }, extra: null }
+      ]
+    },
+    {
+      question: "How experienced are your operators on production sites?",
+      options: [
+        { text: "Very Experienced", scores: { ForcedDraft: 1, Ambient: 1 }, extra: null },
+        { text: "Some Experience", scores: { ForcedDraft: 1, Ambient: 1 }, extra: null },
+        { text: "Little to No Experience", scores: { ForcedDraft: 1 }, extra: "For sites that may have less experienced operators you may want to consider a Governance Module. It provides automated operator assistance with AI-aided trouble-shooting and adaptive learning." }
+      ]
+    },
+    {
+      question: "What kind of pumps are your dehydrators equipped with?",
+      options: [
+        { text: "Energy Exchange Pumps (EX: Kimray)", scores: { ForcedDraft: 0 }, extra: "You may experience increased emissions from pneumatic glycol pumps depending on your fuel source. These gas leaks may be detrimental to your dehy in the long-run." },
+        { text: "Electric Glycol Pumps", scores: { ForcedDraft: 1 }, extra: null },
+        { text: "Other", scores: { ForcedDraft: 0 }, extra: null },
+        { text: "I Don't Know", scores: { ForcedDraft: 0 }, extra: `No problem! You can check out our <a href='https://spiralxllc.com/help-btex-emissions-faq/' target='_blank'>help page</a> and <a href='https://spiralxllc.com/proper-way-to-clean-a-dehy-maintenance/' target='_blank'>dehy page</a> for dehy knowledge from our experts.` },
+        { text: "We Do Not Use Dehydrators", scores: { ForcedDraft: 0 }, extra: null }
+      ]
+    }
+  ];
+
+  const resultsData = {
+    Ambient: {
+      title: `<a href='https://spiralxllc.com/environmental-solutions-ambient-btex-emissions-series/' target='_blank'>Ambient Solution</a>`,
+      explanation: "Based on your answers, you may from an Ambient Emissions Removal Unit.",
+      link: `For any questions navigate to our <a href='https://spiralxllc.com/contact/'>contact page</a>!`
+    },
+    ForcedDraft: {
+      title: `<a href='https://spiralxllc.com/environmental-solutions-force-draft-series/' target='_blank'>Forced-Draft Solution</a>`,
+      explanation: "Your answers suggest a Forced-Draft emissions removal solution may work best for you.",
+      link: `For any questions navigate to our our <a href='https://spiralxllc.com/contact/'>contact page</a>!`
+    },
+    ShellTube: {
+      title: `<a href='https://spiralxllc.com/environmental-solutions-shell-and-tube/' target='_blank'>Shell & Tube Solution Solution</a>`,
+      explanation: "Your responses point to the Shell & Tube as the best solution fit for you.",
+      link: `For any questions navigate to our our <a href='https://spiralxllc.com/contact/'>contact page</a>!`
+    }
+  };
+
+  let currentQuestion = 0;
+  let scores = {};
+  let extras = [];
+
+  function addMessage(text, sender = "proctor") {
+    const chatbox = document.getElementById("chatbox");
+    const messageDiv = document.createElement("div");
+    messageDiv.classList.add("message", sender);
+
+    const messageText = document.createElement("div");
+    messageText.classList.add("message-text");
+    messageText.innerHTML = text;
+
+    if (sender === "proctor") {
+      const img = document.createElement("img");
+      img.src = profileImg;
+      img.alt = "Proctor";
+      img.classList.add("profile-icon");
+      messageDiv.appendChild(img);
+    }
+
+    messageDiv.appendChild(messageText);
+    chatbox.appendChild(messageDiv);
+    chatbox.scrollTop = chatbox.scrollHeight;
+  }
+
+  function showOptions(options) {
+    const optionsDiv = document.getElementById("options");
+    optionsDiv.innerHTML = "";
+    options.forEach((opt) => {
+      const btn = document.createElement("button");
+      btn.classList.add("option-button");
+      btn.innerText = opt.text;
+      btn.onclick = () => handleAnswer(opt);
+      optionsDiv.appendChild(btn);
+    });
+  }
+
+  function handleAnswer(option) {
+    // Show user choice
+    addMessage(option.text, "user");
+
+    // Update scores
+    for (const key in option.scores) {
+      scores[key] = (scores[key] || 0) + option.scores[key];
+    }
+
+    // Clear options immediately
+    document.getElementById("options").innerHTML = "";
+
+    const delayAfterExtra = 1000;
+
+    // Show extra if it exists, then delay
+    if (option.extra) {
+      addMessage(option.extra, "proctor");
+      setTimeout(() => {
+        goToNextQuestion();
+      }, delayAfterExtra);
+    } else {
+      // No extra → proceed immediately
+      setTimeout(() => {
+        goToNextQuestion();
+      }, 300);
+    }
+  }
+
+  function goToNextQuestion() {
+    currentQuestion++;
+    if (currentQuestion < quizData.length) {
+      addMessage(quizData[currentQuestion].question);
+      showOptions(quizData[currentQuestion].options);
+    } else {
+      showResult();
+    }
+  }
+
+  function showResult() {
+    document.getElementById("options").innerHTML = "";
+
+    let topResult = null;
+    let topScore = -1;
+
+    for (const key in scores) {
+      if (scores[key] > topScore) {
+        topScore = scores[key];
+        topResult = key;
+      }
+    }
+
+    const result = resultsData[topResult];
+
+    setTimeout(() => {
+      addMessage("Thanks for completing the quiz! Here's your result:");
+      setTimeout(() => {
+        addMessage(result.title);
+        addMessage(result.explanation);
+        addMessage(result.link);
+        setTimeout(() => {
+          addMessage("Would you like to retake the quiz?");
+          document.getElementById("retake").style.display = "flex";
+        }, 800);
+      }, 500);
+    }, 500);
+  }
+
+  function startQuiz() {
+    currentQuestion = 0;
+    scores = {};
+    extras = [];
+    document.getElementById("chatbox").innerHTML = "";
+    document.getElementById("retake").style.display = "none";
+
+    addMessage("Hi there! 👋 ");
+    addMessage("Answer a few questions and I’ll suggest a suitable emissions solution.");
+    setTimeout(() => {
+      addMessage(quizData[currentQuestion].question);
+      showOptions(quizData[currentQuestion].options);
+    }, 800);
+  }
+
+  function endQuiz() {
+    addMessage("Thanks for participating! Have a great day!");
+    document.getElementById("options").innerHTML = "";
+    document.getElementById("retake").style.display = "none";
+  }
+
+  // Auto-start quiz
+  startQuiz();
+</script>
